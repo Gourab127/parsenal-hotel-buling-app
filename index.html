@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MexGrid App Studio | Personal Hotel & Residence App (Ultra 3D)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.24), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(217, 119, 6, 0.22), transparent 42%),
+        radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.16), transparent 50%),
+        #060504;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .perspective-wrap {
+      perspective: 1200px;
+    }
+    .prop-3d-card {
+      transform-style: preserve-3d;
+      --rx: 0deg;
+      --ry: 0deg;
+      --lift: 0px;
+      --gx: 50%;
+      --gy: 50%;
+      transform: translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 0.15s ease-out, box-shadow 0.25s ease, border-color 0.25s ease;
+      will-change: transform;
+      position: relative;
+    }
+    .prop-3d-card:hover {
+      --lift: -10px;
+      box-shadow: 0 30px 56px -14px rgba(245, 158, 11, 0.42), 0 16px 30px -10px rgba(0, 0, 0, 0.85);
+    }
+    .glare-3d {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 251, 235, 0.22), transparent 58%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 20;
+    }
+    .prop-3d-card:hover .glare-3d {
+      opacity: 1;
+    }
+    .layer-3d-img {
+      transform: translateZ(20px);
+      transition: transform 0.22s ease-out;
+    }
+    .prop-3d-card:hover .layer-3d-img {
+      transform: translateZ(34px) scale(1.04);
+    }
+    .layer-3d-badge {
+      transform: translateZ(42px);
+    }
+    .layer-3d-price {
+      transform: translateZ(38px);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotateY(-4deg); }
+      50% { transform: translateY(-6px) rotateY(4deg); }
+    }
+    .keycard-3d {
+      transform-style: preserve-3d;
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Personal Hotel & Residence Header -->
+  <header class="sticky top-0 z-40 bg-stone-950/95 backdrop-blur-xl border-b border-amber-500/35 px-3.5 py-2.5 shadow-xl">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center text-stone-950 font-black text-base sm:text-lg shadow-lg shadow-amber-500/30">
+          <i class="fas fa-crown"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="headerHotelName" class="text-sm sm:text-base font-black tracking-wide text-white truncate">
+            AURELIA GRAND HOTEL & RESIDENCE
+          </div>
+          <div id="headerHotelSub" class="text-[11px] font-bold text-amber-300 truncate">
+            Official Personal Booking App • Ultra 3D Rooms, Facilities & Advance Dates
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="switchTab('tabUpcoming')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-black bg-stone-900 hover:bg-stone-800 text-amber-300 border border-amber-500/40 cursor-pointer">
+          <i class="fas fa-calendar-check mr-1"></i> Bookings (<span id="headerBookingCount">2</span>)
+        </button>
+        <button type="button" onclick="openOfferInbox()" class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 shadow hover:opacity-95 transition cursor-pointer">
+          <i class="fas fa-tags mr-1"></i> Offer
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Right Side Quick Dock -->
+  <aside class="hidden sm:flex fixed right-3 top-1/2 -translate-y-1/2 z-40 flex-col gap-2 bg-stone-900/95 border border-amber-500/35 p-2 rounded-2xl shadow-2xl">
+    <button type="button" onclick="switchTab('tabProperty')" title="3D Rooms & Facilities" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 text-sm flex items-center justify-center transition cursor-pointer">
+      <i class="fas fa-cube"></i>
+    </button>
+    <button type="button" onclick="switchTab('tabUpcoming')" title="Upcoming Bookings & Keycards" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm flex items-center justify-center transition cursor-pointer">
+      <i class="fas fa-id-card"></i>
+    </button>
+    <button type="button" onclick="switchTab('tabWallet')" title="Booking Wallet" class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-sm flex items-center justify-center transition cursor-pointer">
+      <i class="fas fa-wallet"></i>
+    </button>
+    <button type="button" onclick="openOfferInbox()" title="Offer & Plans" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-stone-950 text-sm flex items-center justify-center transition cursor-pointer">
+      <i class="fas fa-tags"></i>
+    </button>
+  </aside>
+
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-4 pt-4">
+
+    <!-- ==================== TAB 1: ULTRA 3D PROPERTY, ROOMS & FACILITIES ==================== -->
+    <section id="tabProperty" class="space-y-4">
+
+      <!-- Personal Property Hero + Upcoming Date Booking & Live Brand Customizer -->
+      <div class="rounded-3xl bg-gradient-to-br from-amber-500/20 via-stone-900 to-emerald-600/15 border border-amber-400/45 p-4 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/45">
+              <i class="fas fa-wand-magic-sparkles text-amber-300"></i> ULTRA 3D PERSONAL HOTEL & RESIDENCE EXPERIENCE
+            </div>
+            <h1 id="heroHotelTitle" class="text-xl sm:text-3xl font-black text-white leading-tight">
+              Aurelia Grand Hotel & Residence — Direct Online & Advance Booking
+            </h1>
+            <p class="text-xs sm:text-sm text-stone-200 max-w-2xl leading-relaxed">
+              Inspect every room, residence & facility in interactive 3D stage mode, customize add-ons, choose upcoming dates, and reserve with instant digital suite keycards.
+            </p>
+          </div>
+
+          <!-- Upcoming Check-In Date, Nights, Guests & Add-On Selector -->
+          <div class="rounded-2xl bg-stone-950/90 border border-amber-400/40 p-3.5 sm:min-w-[330px] space-y-2.5">
+            <div class="text-[10px] font-extrabold uppercase text-amber-300">
+              <i class="fas fa-calendar-plus mr-1"></i> Upcoming Online Booking Setup
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] font-bold text-stone-400">Upcoming Date</label>
+                <input type="date" id="upcomingDateInput" value="2026-12-05" onchange="updateBookingSetup()" class="w-full mt-0.5 rounded-xl bg-stone-900 border border-stone-700 px-2.5 py-2 text-xs font-bold text-white" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-stone-400">Stay Duration</label>
+                <select id="bookingNightsSelect" onchange="updateBookingSetup()" class="w-full mt-0.5 rounded-xl bg-stone-900 border border-stone-700 px-2.5 py-2 text-xs font-bold text-white">
+                  <option value="1">1 Night</option>
+                  <option value="2" selected>2 Nights</option>
+                  <option value="3">3 Nights</option>
+                  <option value="7">7 Nights (Weekly)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="guestFullName" value="Rohan Verma" placeholder="Guest Name" class="rounded-xl bg-stone-900 border border-stone-700 px-2.5 py-2 text-xs font-bold text-white" />
+              <select id="stayAddonSelect" onchange="updateBookingSetup()" class="rounded-xl bg-stone-900 border border-stone-700 px-2.5 py-2 text-xs font-bold text-white">
+                <option value="0" selected>No Extra Add-On</option>
+                <option value="45">+ Breakfast & Lounge ($45)</option>
+                <option value="80">+ Airport Pickup & Spa ($80)</option>
+              </select>
+            </div>
+            <div id="bookingSetupBanner" class="text-[11px] font-extrabold text-amber-300">
+              2026-12-05 • 2 Nights • Add-On: $0
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Personal Brand Customizer Bar (Surprise Demo Feature) -->
+        <div class="rounded-2xl bg-stone-950/85 border border-amber-400/30 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-xs font-extrabold text-amber-300 shrink-0">
+            <i class="fas fa-sliders mr-1"></i> Live Brand Preview:
+          </div>
+          <div class="flex flex-1 flex-col sm:flex-row gap-2">
+            <input type="text" id="customHotelInput" placeholder="Type your Hotel or Residence name (e.g. Royal Palm Residence)" class="flex-1 rounded-xl bg-stone-900 border border-stone-700 px-3 py-1.5 text-xs font-bold text-white" />
+            <button type="button" onclick="applyCustomHotelBrand()" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 shrink-0 cursor-pointer">
+              Apply Name
+            </button>
+            <button type="button" onclick="resetCustomHotelBrand()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800 hover:bg-stone-700 text-stone-200 shrink-0 cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-stone-950/80 border border-amber-400/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+          <span class="text-stone-200 font-semibold">
+            <i class="fas fa-shield-halved text-amber-400 mr-1"></i>
+            <strong class="text-white">100% Genuine System</strong> • 50% Now & 50% After Delivery
+          </span>
+          <span class="text-amber-300 font-bold">
+            <i class="fas fa-award mr-1"></i> 3-Year Free Support on Delivered Features (New features/add-ons extra)
+          </span>
+        </div>
+      </div>
+
+      <!-- 4 Colorful Property KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-gradient-to-br from-amber-500/25 to-stone-900 border border-amber-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-amber-300">3D SHOWCASE</span>
+            <i class="fas fa-cube text-amber-400"></i>
+          </div>
+          <div class="text-lg sm:text-2xl font-black text-white mt-1">8 Spaces</div>
+          <div class="text-[10px] text-amber-200 mt-0.5">Rooms, Residences & Facilities</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-emerald-600/25 to-stone-900 border border-emerald-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-emerald-300">UPCOMING BOOKINGS</span>
+            <i class="fas fa-calendar-check text-emerald-400"></i>
+          </div>
+          <div id="kpiBookingCount" class="text-lg sm:text-2xl font-black text-white mt-1">2 Bookings</div>
+          <div id="kpiBookingValue" class="text-[10px] text-emerald-200 mt-0.5">$820.00 confirmed</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-sky-600/25 to-stone-900 border border-sky-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-sky-300">BOOKING WALLET</span>
+            <i class="fas fa-wallet text-sky-400"></i>
+          </div>
+          <div id="kpiPropWallet" class="text-lg sm:text-2xl font-black text-white mt-1">$2,000.00</div>
+          <div class="text-[10px] text-sky-200 mt-0.5">Deposit & withdraw ready</div>
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-orange-500/25 to-stone-900 border border-orange-400/45 p-3.5 sm:p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-orange-300">DIGITAL KEYCARDS</span>
+            <i class="fas fa-key text-orange-400"></i>
+          </div>
+          <div class="text-lg sm:text-2xl font-black text-white mt-1">Instant QR</div>
+          <div class="text-[10px] text-orange-200 mt-0.5">3D pass in Bookings tab</div>
+        </div>
+      </div>
+
+      <!-- Filter Pills: All, Rooms & Residence, Facilities -->
+      <div class="rounded-2xl bg-stone-900/90 border border-stone-800 p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="pFilterALL" onclick="filterPropItems('ALL')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 cursor-pointer">
+            All (8)
+          </button>
+          <button type="button" id="pFilterRooms" onclick="filterPropItems('Rooms')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-stone-950 text-stone-300 border border-stone-700 hover:border-amber-400 cursor-pointer">
+            Rooms & Residence
+          </button>
+          <button type="button" id="pFilterFacilities" onclick="filterPropItems('Facilities')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-stone-950 text-stone-300 border border-stone-700 hover:border-emerald-400 cursor-pointer">
+            Property Facilities
+          </button>
+        </div>
+
+        <div id="propToast" class="text-xs font-extrabold text-amber-300"></div>
+      </div>
+
+      <!-- 8 Ultra 3D Property Cards -->
+      <div id="propertyCatalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Live Upcoming Reservation Log -->
+      <div class="rounded-3xl bg-gradient-to-br from-stone-900 via-amber-950/20 to-stone-900 border border-amber-500/35 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-black text-white">
+            <i class="fas fa-bell-concierge text-amber-400 mr-2"></i>Live Upcoming Reservation Log
+          </h3>
+          <button type="button" onclick="simulateAdvanceConfirm()" class="px-3 py-1.5 rounded-xl text-[11px] font-black bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/45 cursor-pointer">
+            <i class="fas fa-check-double mr-1"></i> Send Room Readiness Alert
+          </button>
+        </div>
+
+        <div id="propActivityFeed" class="space-y-2 text-xs">
+          <div class="rounded-xl bg-stone-950/85 border border-amber-500/30 px-3 py-2.5 flex items-center justify-between gap-2">
+            <span class="text-stone-200">Royal Deluxe Suite • Upcoming Check-In 2026-12-05 (2 Nights)</span>
+            <span class="font-extrabold text-amber-400 shrink-0">CONFIRMED</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- English Description Box at the Bottom of Main Page -->
+      <div id="propDescBox" class="rounded-3xl bg-gradient-to-br from-stone-900 via-amber-950/20 to-stone-900 border border-amber-400/45 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-black text-white">
+            <i class="fas fa-circle-info text-amber-400 mr-2"></i>Personal Hotel & Residence Booking App — Description Box
+          </h2>
+          <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/45">
+            20% OFF Today • 50% Now / 50% After Delivery
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-gradient-to-br from-amber-500/20 to-stone-950 border border-amber-400/35 p-3.5">
+            <h3 class="text-xs font-black text-amber-300 uppercase">What Type of System Is This?</h3>
+            <p class="text-xs text-stone-200 mt-1.5 leading-relaxed">
+              An ultra-3D personal Hotel & Residence App with interactive 3D tilt & stage inspection, live hotel name preview, add-ons, advance date booking, digital keycards, and a deposit/withdraw wallet.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-emerald-600/20 to-stone-950 border border-emerald-400/35 p-3.5">
+            <h3 class="text-xs font-black text-emerald-300 uppercase">What Is It Useful For?</h3>
+            <p class="text-xs text-stone-200 mt-1.5 leading-relaxed">
+              Helps your property stand out visually, let guests inspect rooms & facilities in 3D, select upcoming dates & add-ons, extend or cancel stays, and manage wallet balances seamlessly.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-sky-600/20 to-stone-950 border border-sky-400/35 p-3.5">
+            <h3 class="text-xs font-black text-sky-300 uppercase">Where Can You Use It?</h3>
+            <p class="text-xs text-stone-200 mt-1.5 leading-relaxed">
+              Designed for individual hotels, serviced residences, luxury apartments, resorts, and boutique stays across India and worldwide.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-orange-600/20 to-stone-950 border border-orange-400/35 p-3.5">
+            <h3 class="text-xs font-black text-orange-300 uppercase">3-Year Support & Add-Ons</h3>
+            <p class="text-xs text-stone-200 mt-1.5 leading-relaxed">
+              Any bug or issue in delivered features is fixed free for 3 years; brand-new features or extra add-ons requested later are charged separately.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: UPCOMING BOOKINGS & 3D KEYCARDS ==================== -->
+    <section id="tabUpcoming" class="hidden space-y-4">
+      <div class="rounded-3xl bg-stone-900/95 border border-amber-500/35 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-white">
+              <i class="fas fa-id-card text-amber-400 mr-2"></i>Upcoming Bookings & 3D Suite Keycards
+            </h2>
+            <p class="text-xs text-stone-300 mt-0.5">Inspect digital keycards, extend stay nights, or cancel with automatic wallet refund.</p>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-amber-500/20 border border-amber-400/45 text-right">
+            <div class="text-[10px] font-extrabold uppercase text-amber-200">Total Confirmed</div>
+            <div id="upcomingTabTotal" class="text-lg sm:text-xl font-black text-amber-300">$820.00</div>
+          </div>
+        </div>
+
+        <!-- Floating 3D VIP Keycard Pass -->
+        <div class="perspective-wrap">
+          <div class="keycard-3d rounded-3xl bg-gradient-to-r from-amber-500/30 via-stone-900 to-emerald-600/25 border border-amber-400/50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xl">
+            <div class="space-y-1">
+              <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                <i class="fas fa-key mr-1"></i> 3D DIGITAL SUITE ACCESS PASS
+              </div>
+              <div id="keycardBrandLabel" class="text-base sm:text-lg font-black text-white">AURELIA GRAND HOTEL & RESIDENCE</div>
+              <div class="text-xs text-stone-300">Priority Check-In • Wi-Fi Lounge • Instant Key Unlock</div>
+            </div>
+            <div class="px-4 py-2.5 rounded-2xl bg-stone-950/90 border border-amber-400/40 text-center shrink-0">
+              <div class="text-[10px] font-bold text-stone-400">PASS STATUS</div>
+              <div class="text-xs font-black text-emerald-300 mt-0.5"><i class="fas fa-shield-check mr-1"></i> ACTIVE 3D KEY</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="upcomingBookingsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PROPERTY WALLET (DEPOSIT & WITHDRAW) ==================== -->
+    <section id="tabWallet" class="hidden space-y-4">
+      <div class="rounded-3xl bg-stone-900/95 border border-amber-500/35 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-white">
+              <i class="fas fa-wallet text-amber-400 mr-2"></i>Property Wallet — Deposit & Withdraw
+            </h2>
+            <p class="text-xs text-stone-300 mt-0.5">Deposit advance booking funds or withdraw available balance anytime.</p>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/45 text-right">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-200">Wallet Balance</div>
+            <div id="walletTabBal" class="text-lg sm:text-xl font-black text-emerald-300">$2,000.00</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-gradient-to-br from-emerald-600/20 via-teal-950/40 to-stone-950 border border-emerald-400/45 p-4 space-y-3">
+            <h3 class="text-base font-black text-emerald-300"><i class="fas fa-arrow-down mr-1.5"></i>Deposit Funds</h3>
+            <div>
+              <label class="text-xs font-bold text-stone-300">Payment Channel</label>
+              <select id="propDepChan" class="w-full mt-1 rounded-xl bg-stone-950 border border-emerald-500/40 px-3 py-2.5 text-xs text-white">
+                <option value="UPI / INR Instant">UPI / INR Instant</option>
+                <option value="USDT (TRC20 / BEP20)">USDT (TRC20 / BEP20)</option>
+                <option value="Card / Bank Transfer">Card / Bank Transfer</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-stone-300">Deposit Amount ($)</label>
+              <input type="number" id="propDepAmt" placeholder="e.g. 400" class="w-full mt-1 rounded-xl bg-stone-950 border border-emerald-500/40 px-3 py-2.5 text-sm text-white" />
+            </div>
+            <button type="button" onclick="doPropDeposit()" class="w-full py-3 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg hover:opacity-95 transition cursor-pointer">
+              <i class="fas fa-plus-circle mr-1"></i> Deposit Now
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-gradient-to-br from-amber-600/20 via-orange-950/40 to-stone-950 border border-amber-400/45 p-4 space-y-3">
+            <h3 class="text-base font-black text-amber-300"><i class="fas fa-arrow-up mr-1.5"></i>Withdraw Funds</h3>
+            <div>
+              <label class="text-xs font-bold text-stone-300">Payout Channel</label>
+              <select id="propWdChan" class="w-full mt-1 rounded-xl bg-stone-950 border border-amber-500/40 px-3 py-2.5 text-xs text-white">
+                <option value="UPI / INR Instant">UPI / INR Instant</option>
+                <option value="USDT (TRC20 / BEP20)">USDT (TRC20 / BEP20)</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-stone-300">Withdraw Amount ($)</label>
+              <input type="number" id="propWdAmt" placeholder="e.g. 250" class="w-full mt-1 rounded-xl bg-stone-950 border border-amber-500/40 px-3 py-2.5 text-sm text-white" />
+            </div>
+            <button type="button" onclick="doPropWithdraw()" class="w-full py-3 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 shadow-lg hover:opacity-95 transition cursor-pointer">
+              <i class="fas fa-paper-plane mr-1"></i> Withdraw Now
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-400 mb-2">Booking & Wallet Ledger</h3>
+          <div id="propWalletLedger" class="space-y-2 text-xs">
+            <div class="rounded-xl bg-stone-950/85 border border-emerald-500/30 px-3.5 py-2.5 flex items-center justify-between">
+              <span class="text-stone-200"><strong class="text-emerald-300">[DEPOSIT]</strong> Opening Demo Property Wallet</span>
+              <span class="font-extrabold text-emerald-400">+$2,000.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Styled App Footer Card -->
+    <footer class="mt-6 rounded-3xl bg-gradient-to-b from-stone-900/95 to-stone-950 border border-amber-500/30 px-5 py-6 text-center shadow-xl">
+      <div id="footerHotelTitle" class="text-lg font-black text-white tracking-tight">Aurelia Grand Hotel & Residence</div>
+      <div class="text-xs text-stone-400 mt-1">MexGrid App Studio • Ultra 3D Personal Hotel & Residence Booking App</div>
+      <div class="flex flex-wrap items-center justify-center gap-5 mt-4 text-xs font-bold text-stone-300">
+        <button type="button" onclick="switchTab('tabProperty')" class="hover:text-amber-300 transition cursor-pointer">Rooms & Facilities</button>
+        <button type="button" onclick="switchTab('tabUpcoming')" class="hover:text-emerald-300 transition cursor-pointer">Bookings</button>
+        <button type="button" onclick="openOfferInbox()" class="hover:text-orange-300 transition cursor-pointer">Offer</button>
+        <button type="button" onclick="scrollToPropAbout()" class="hover:text-sky-300 transition cursor-pointer">About</button>
+      </div>
+      <div class="text-[11px] text-stone-500 mt-4">© 2026 MexGrid App Studio. All Rights Reserved.</div>
+    </footer>
+  </main>
+
+  <!-- ==================== 3D SPACE INSPECTOR MODAL ==================== -->
+  <div id="inspect3DModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-3xl bg-stone-950 border border-amber-500/50 p-5 sm:p-6 relative shadow-2xl space-y-4">
+      <button type="button" onclick="close3DInspector()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-800 hover:bg-stone-700 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/45">
+        <i class="fas fa-cube"></i> 3D STAGE PREVIEW
+      </div>
+
+      <div class="perspective-wrap">
+        <img id="modal3DImg" src="" alt="3D Space Preview" class="w-full h-56 sm:h-72 object-cover rounded-2xl border border-amber-400/35 shadow-2xl" />
+      </div>
+
+      <div>
+        <div class="flex items-start justify-between gap-2">
+          <h3 id="modal3DTitle" class="text-lg sm:text-xl font-black text-white"></h3>
+          <span id="modal3DRate" class="text-lg font-black text-amber-300 shrink-0"></span>
+        </div>
+        <p id="modal3DDesc" class="text-xs sm:text-sm text-stone-300 mt-1.5 leading-relaxed"></p>
+        <div id="modal3DPerks" class="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold text-emerald-300"></div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" onclick="close3DInspector()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-stone-800 text-stone-200 cursor-pointer">
+          Close
+        </button>
+        <button type="button" id="modal3DBookBtn" class="px-5 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 shadow-lg cursor-pointer">
+          <i class="fas fa-calendar-check mr-1"></i> Confirm Upcoming Booking
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OFFER INBOX POPUP MODAL ==================== -->
+  <div id="offerModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-3xl bg-stone-950 border border-amber-500/50 p-5 sm:p-6 relative shadow-2xl">
+      <button type="button" onclick="closeOfferInbox()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-800 hover:bg-stone-700 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <div class="pr-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/45">
+          20% OFF TODAY • INR (₹) & CRYPTO (USDT) • 3-YEAR FREE SUPPORT
+        </span>
+        <h2 class="text-xl sm:text-2xl font-black text-white mt-2">Personal Hotel & Residence App — Plans & Offer</h2>
+        <p class="text-xs text-stone-300 mt-1.5 leading-relaxed">
+          <strong class="text-white">Payment Rule:</strong> Pay 50% now and 50% after delivery.
+          <strong class="text-white">3-Year Support Rule:</strong> Any bug or issue in delivered features is fixed free for 3 years; brand-new features or extra add-ons requested later are charged separately.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 mt-4">
+        <span class="text-xs font-bold text-stone-400 mr-1">Checkout Currency:</span>
+        <button type="button" id="currBtnINR" onclick="changeCurrency('INR')" class="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 cursor-pointer">
+          Pay in INR (₹)
+        </button>
+        <button type="button" id="currBtnCRYPTO" onclick="changeCurrency('CRYPTO')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-stone-800 text-stone-200 border border-stone-700 cursor-pointer">
+          Pay in Crypto (USDT)
+        </button>
+      </div>
+
+      <div id="offerTiersGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4"></div>
+
+      <div class="mt-5 rounded-2xl bg-gradient-to-r from-stone-900 via-amber-950/35 to-stone-900 border border-amber-500/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div id="selectedOfferSummary" class="text-xs sm:text-sm font-black text-amber-300"></div>
+          <div class="text-[11px] text-stone-300 mt-0.5">100% Genuine • 50% Now / 50% After Delivery • 3-Year Free Support on Delivered Features</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="orderSelectedOffer()" class="px-4 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md hover:opacity-95 transition cursor-pointer">
+            <i class="fab fa-whatsapp mr-1"></i> Order Now
+          </button>
+          <button type="button" onclick="paySelectedOffer()" class="px-4 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 shadow-md hover:opacity-95 transition cursor-pointer">
+            <i class="fas fa-qrcode mr-1"></i> Pay Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback Pay Modal -->
+  <div id="fallbackPayModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-3xl bg-stone-950 border border-amber-500/50 p-5 relative shadow-2xl">
+      <button type="button" onclick="closeFallbackPay()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-800 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+      <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/45">
+        PAY GATEWAY HANDOFF
+      </span>
+      <h3 class="text-lg font-black text-white mt-2">Proceed to Pay</h3>
+      <p id="fallbackPayMessage" class="text-xs text-stone-300 mt-2 leading-relaxed"></p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button type="button" onclick="orderSelectedOffer()" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white cursor-pointer">
+          <i class="fab fa-whatsapp mr-1"></i> Confirm via WhatsApp
+        </button>
+        <button type="button" onclick="closeFallbackPay()" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-800 text-stone-200 cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-stone-950/95 backdrop-blur-xl border-t border-amber-500/35 px-2.5 py-2">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1.5">
+      <button type="button" id="nav_tabProperty" onclick="switchTab('tabProperty')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 cursor-pointer">
+        <i class="fas fa-cube"></i><span>3D Spaces</span>
+      </button>
+      <button type="button" id="nav_tabUpcoming" onclick="switchTab('tabUpcoming')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-stone-900 text-stone-300 hover:text-white cursor-pointer">
+        <i class="fas fa-id-card"></i><span>Bookings</span>
+      </button>
+      <button type="button" id="nav_tabWallet" onclick="switchTab('tabWallet')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-stone-900 text-stone-300 hover:text-white cursor-pointer">
+        <i class="fas fa-wallet"></i><span>Wallet</span>
+      </button>
+      <button type="button" onclick="scrollToPropAbout()" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-stone-900 text-stone-300 hover:text-white cursor-pointer">
+        <i class="fas fa-info-circle"></i><span>About</span>
+      </button>
+      <button type="button" onclick="openOfferInbox()" class="py-2 px-1 rounded-xl text-[11px] font-black flex flex-col items-center gap-0.5 bg-gradient-to-r from-amber-300 to-amber-500 text-stone-950 cursor-pointer">
+        <i class="fas fa-tags"></i><span>Offer</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const COMPANY_NAME = "MexGrid App Studio";
+    const APP_TITLE = "Personal Hotel & Residence App (Ultra 3D)";
+    let activeHotelBrand = "Aurelia Grand Hotel & Residence";
+    const FALLBACK_WA = "919876543210";
+
+    const PROP_PLANS = [
+      {
+        id: "basic",
+        name: "Basic",
+        badge: "BRANDED PROPERTY & 3D ROOM SHOWCASE",
+        gradient: "from-amber-500/25 via-stone-900 to-stone-950 border-amber-400/50",
+        desc: "Branded hotel/residence profile, 3D tilt room & residence cards, facility showcase & booking.",
+        inrReg: 32000, inrOff: 25600,
+        usdtReg: 410, usdtOff: 328
+      },
+      {
+        id: "middle",
+        name: "Middle",
+        badge: "ADVANCE DATE BOOKING, 3D MODAL & WALLET",
+        gradient: "from-emerald-600/25 via-teal-950/60 to-stone-900 border-emerald-400/60",
+        desc: "Upcoming check-in date booking, 3D stage preview modal, night extension/refund & wallet.",
+        inrReg: 58000, inrOff: 46400,
+        usdtReg: 750, usdtOff: 600
+      },
+      {
+        id: "full",
+        name: "Full",
+        badge: "ULTRA 3D SUITE, LIVE BRAND SWITCHER & KEYCARD",
+        gradient: "from-orange-600/25 via-amber-950/60 to-stone-900 border-orange-400/55",
+        desc: "Complete personal hotel & residence suite with live brand switcher, add-ons & 3D keycards.",
+        inrReg: 95000, inrOff: 76000,
+        usdtReg: 1250, usdtOff: 1000
+      }
+    ];
+
+    function renderPersonalProperty3DArt(cfg) {
+      const c = document.createElement("canvas");
+      c.width = 1200;
+      c.height = 760;
+      const ctx = c.getContext("2d");
+
+      const sky = ctx.createLinearGradient(0, 0, 0, 500);
+      sky.addColorStop(0, cfg.top);
+      sky.addColorStop(0.55, cfg.mid);
+      sky.addColorStop(1, cfg.low);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 1200, 500);
+
+      const floor = ctx.createLinearGradient(0, 480, 0, 760);
+      floor.addColorStop(0, cfg.floorTop);
+      floor.addColorStop(1, "#090807");
+      ctx.fillStyle = floor;
+      ctx.fillRect(0, 480, 1200, 280);
+
+      if (cfg.scene === "suiteRoom") {
+        const glow = ctx.createRadialGradient(600, 260, 20, 600, 320, 340);
+        glow.addColorStop(0, "rgba(254, 240, 138, 0.58)");
+        glow.addColorStop(1, "rgba(254, 240, 138, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 1200, 560);
+
+        ctx.fillStyle = "#292524";
+        ctx.beginPath(); ctx.roundRect(330, 220, 540, 165, 20); ctx.fill();
+        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 4; ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath(); ctx.roundRect(350, 335, 500, 165, 22); ctx.fill();
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath(); ctx.roundRect(380, 285, 200, 65, 16); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(620, 285, 200, 65, 16); ctx.fill();
+      } else if (cfg.scene === "residenceApt") {
+        ctx.fillStyle = "#bae6fd";
+        ctx.beginPath(); ctx.roundRect(240, 125, 720, 275, 22); ctx.fill();
+        ctx.strokeStyle = "#d97706"; ctx.lineWidth = 8; ctx.strokeRect(240, 125, 720, 275);
+
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath(); ctx.roundRect(310, 420, 580, 95, 24); ctx.fill();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.roundRect(475, 455, 250, 42, 12); ctx.fill();
+      } else if (cfg.scene === "poolSpa") {
+        const pool = ctx.createLinearGradient(0, 455, 0, 760);
+        pool.addColorStop(0, "#06b6d4");
+        pool.addColorStop(1, "#0c4a6e");
+        ctx.fillStyle = pool;
+        ctx.fillRect(0, 455, 1200, 305);
+
+        ctx.strokeStyle = "rgba(224,242,254,0.45)";
+        ctx.lineWidth = 3;
+        for (let y = 495; y < 710; y += 42) {
+          ctx.beginPath();
+          ctx.moveTo(160, y);
+          ctx.quadraticCurveTo(600, y - 14, 1040, y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath(); ctx.roundRect(380, 220, 440, 235, 16); ctx.fill();
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.moveTo(350, 225); ctx.lineTo(600, 130); ctx.lineTo(850, 225);
+        ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath(); ctx.roundRect(280, 130, 640, 260, 20); ctx.fill();
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 8; ctx.strokeRect(280, 130, 640, 260);
+
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath(); ctx.roundRect(340, 435, 520, 75, 20); ctx.fill();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(460, 422, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(740, 422, 16, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.fillStyle = "rgba(10, 9, 7, 0.88)";
+      ctx.beginPath();
+      ctx.roundRect(210, 624, 780, 92, 22);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = cfg.accent;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 31px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(cfg.title, 600, 664);
+
+      ctx.fillStyle = cfg.accent;
+      ctx.font = "800 19px system-ui, sans-serif";
+      ctx.fillText(cfg.subtitle, 600, 695);
+
+      return c.toDataURL("image/png");
+    }
+
+    const PROPERTY_ITEMS = [
+      {
+        id: "rm1", group: "Rooms", badge: "ROOM • KING SUITE", name: "Royal Deluxe Suite",
+        desc: "Spacious king room with warm ambient lighting, city view & breakfast included.", rate: 210.00,
+        perks: ["King Bed", "City Panorama", "Complimentary Breakfast", "Digital Key"],
+        img: renderPersonalProperty3DArt({
+          scene: "suiteRoom", accent: "#fbbf24",
+          top: "#292524", mid: "#78350f", low: "#fde68a", floorTop: "#44403c",
+          title: "ROYAL DELUXE SUITE", subtitle: "3D LUXURY ROOM • PER NIGHT RATE"
+        })
+      },
+      {
+        id: "rm2", group: "Rooms", badge: "EXECUTIVE ROOM", name: "Horizon Club Room",
+        desc: "Executive room with work desk, lounge access & high-speed Wi-Fi.", rate: 165.00,
+        perks: ["Work Desk", "Club Lounge Access", "High-Speed Wi-Fi", "Express Check-In"],
+        img: renderPersonalProperty3DArt({
+          scene: "suiteRoom", accent: "#f59e0b",
+          top: "#1e1b4b", mid: "#92400e", low: "#fed7aa", floorTop: "#292524",
+          title: "HORIZON CLUB ROOM", subtitle: "3D EXECUTIVE ROOM • COMFORT STAY"
+        })
+      },
+      {
+        id: "rm3", group: "Rooms", badge: "RESIDENCE • 1BHK", name: "Aurelia Serviced Residence",
+        desc: "Private residence apartment with living hall, balcony & kitchenette for stays.", rate: 190.00,
+        perks: ["Living Lounge", "Private Balcony", "Kitchenette", "Weekly Care"],
+        img: renderPersonalProperty3DArt({
+          scene: "residenceApt", accent: "#38bdf8",
+          top: "#0f172a", mid: "#0369a1", low: "#bae6fd", floorTop: "#334155",
+          title: "AURELIA SERVICED RESIDENCE", subtitle: "3D APARTMENT RESIDENCE • EXTENDED STAY"
+        })
+      },
+      {
+        id: "rm4", group: "Rooms", badge: "FAMILY RESIDENCE", name: "Crown Family Residence",
+        desc: "Large family residence suite with extra bedding, dining space & balcony.", rate: 260.00,
+        perks: ["Family Layout", "Dining Space", "Balcony View", "Priority Support"],
+        img: renderPersonalProperty3DArt({
+          scene: "residenceApt", accent: "#fbbf24",
+          top: "#1c1917", mid: "#b45309", low: "#fef08a", floorTop: "#292524",
+          title: "CROWN FAMILY RESIDENCE", subtitle: "3D FAMILY RESIDENCE • SPACIOUS SUITE"
+        })
+      },
+      {
+        id: "fc1", group: "Facilities", badge: "FACILITY • POOL", name: "Heated Infinity Pool Deck",
+        desc: "Guest-only swimming pool deck with loungers, towels & poolside service.", rate: 65.00,
+        perks: ["Heated Pool", "Sun Loungers", "Poolside Refreshments", "Guest Pass"],
+        img: renderPersonalProperty3DArt({
+          scene: "poolSpa", accent: "#2dd4bf",
+          top: "#0369a1", mid: "#38bdf8", low: "#fef08a", floorTop: "#0891b2",
+          title: "HEATED INFINITY POOL DECK", subtitle: "3D POOL FACILITY • GUEST ACCESS"
+        })
+      },
+      {
+        id: "fc2", group: "Facilities", badge: "FACILITY • SPA & GYM", name: "Serenity Spa & Fitness Studio",
+        desc: "Relaxing wellness massage, steam room & modern fitness equipment.", rate: 85.00,
+        perks: ["Wellness Massage", "Steam Suite", "Modern Gym", "Herbal Tea"],
+        img: renderPersonalProperty3DArt({
+          scene: "poolSpa", accent: "#34d399",
+          top: "#064e3b", mid: "#0d9488", low: "#a7f3d0", floorTop: "#0f766e",
+          title: "SERENITY SPA & FITNESS STUDIO", subtitle: "3D WELLNESS FACILITY • SPA & GYM"
+        })
+      },
+      {
+        id: "fc3", group: "Facilities", badge: "FACILITY • DINING", name: "Aurelia Fine Dining & Lounge",
+        desc: "In-house restaurant & evening lounge serving Indian & continental dishes.", rate: 75.00,
+        perks: ["Chef Specials", "Evening Lounge", "Room Delivery", "Table Reservation"],
+        img: renderPersonalProperty3DArt({
+          scene: "diningLounge", accent: "#fbbf24",
+          top: "#451a03", mid: "#92400e", low: "#fde68a", floorTop: "#292524",
+          title: "AURELIA FINE DINING & LOUNGE", subtitle: "3D DINING FACILITY • SIGNATURE MENU"
+        })
+      },
+      {
+        id: "fc4", group: "Facilities", badge: "FACILITY • PICKUP", name: "24/7 Concierge & Airport Pickup",
+        desc: "Dedicated arrival pickup, luggage assistance & 24/7 front-desk support.", rate: 55.00,
+        perks: ["24/7 Concierge", "Airport Transfer", "Luggage Care", "Instant Dispatch"],
+        img: renderPersonalProperty3DArt({
+          scene: "diningLounge", accent: "#fb923c",
+          top: "#271418", mid: "#7c2d12", low: "#fed7aa", floorTop: "#1c1917",
+          title: "24/7 CONCIERGE & AIRPORT PICKUP", subtitle: "3D CONCIERGE FACILITY • VIP ARRIVAL"
+        })
+      }
+    ];
+
+    let activeCurrency = "INR";
+    let activePlanId = "middle";
+    let activeFilter = "ALL";
+    let propWallet = 2000.00;
+
+    let upcomingBookings = [
+      { id: "BK-501", itemId: "rm1", guest: "Rohan Verma", date: "2026-12-05", nights: 2, addon: 0, amount: 420.00 },
+      { id: "BK-502", itemId: "rm3", guest: "Rohan Verma", date: "2026-12-12", nights: 2, addon: 0, amount: 400.00 }
+    ];
+
+    function attach3DTiltListeners() {
+      document.querySelectorAll(".prop-3d-card").forEach(card => {
+        card.addEventListener("mousemove", (e) => {
+          const rect = card.getBoundingClientRect();
+          const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+          const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+          const px = xPct / 100 - 0.5;
+          const py = yPct / 100 - 0.5;
+          card.style.setProperty("--ry", `${(px * 16).toFixed(2)}deg`);
+          card.style.setProperty("--rx", `${(-py * 16).toFixed(2)}deg`);
+          card.style.setProperty("--gx", `${xPct.toFixed(1)}%`);
+          card.style.setProperty("--gy", `${yPct.toFixed(1)}%`);
+        });
+        card.addEventListener("mouseleave", () => {
+          card.style.setProperty("--ry", "0deg");
+          card.style.setProperty("--rx", "0deg");
+          card.style.setProperty("--gx", "50%");
+          card.style.setProperty("--gy", "50%");
+        });
+      });
+    }
+
+    function applyCustomHotelBrand() {
+      const val = (document.getElementById("customHotelInput").value || "").trim();
+      if (!val) return;
+      activeHotelBrand = val;
+      document.getElementById("headerHotelName").innerText = val.toUpperCase();
+      document.getElementById("heroHotelTitle").innerText = `${val} — Direct Online & Advance Booking`;
+      document.getElementById("keycardBrandLabel").innerText = val.toUpperCase();
+      document.getElementById("footerHotelTitle").innerText = val;
+      document.getElementById("propToast").innerText = `Live preview switched to "${val}"!`;
+      addPropFeed(`Brand preview updated to "${val}"`, "BRAND LIVE", false);
+    }
+
+    function resetCustomHotelBrand() {
+      activeHotelBrand = "Aurelia Grand Hotel & Residence";
+      document.getElementById("customHotelInput").value = "";
+      document.getElementById("headerHotelName").innerText = activeHotelBrand.toUpperCase();
+      document.getElementById("heroHotelTitle").innerText = `${activeHotelBrand} — Direct Online & Advance Booking`;
+      document.getElementById("keycardBrandLabel").innerText = activeHotelBrand.toUpperCase();
+      document.getElementById("footerHotelTitle").innerText = activeHotelBrand;
+      document.getElementById("propToast").innerText = "Reset to default property brand.";
+    }
+
+    function open3DInspector(itemId) {
+      const item = PROPERTY_ITEMS.find(p => p.id === itemId);
+      if (!item) return;
+      document.getElementById("modal3DImg").src = item.img;
+      document.getElementById("modal3DTitle").innerText = item.name;
+      document.getElementById("modal3DRate").innerText = `$${item.rate.toFixed(0)}${item.group === "Rooms" ? "/nt" : "/pass"}`;
+      document.getElementById("modal3DDesc").innerText = item.desc;
+      document.getElementById("modal3DPerks").innerHTML = item.perks
+        .map(pk => `<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35">${pk}</span>`)
+        .join("");
+
+      const btn = document.getElementById("modal3DBookBtn");
+      btn.onclick = () => {
+        close3DInspector();
+        bookPropertyItem(item.id);
+      };
+      document.getElementById("inspect3DModal").classList.remove("hidden");
+    }
+
+    function close3DInspector() {
+      document.getElementById("inspect3DModal").classList.add("hidden");
+    }
+
+    function formatCurrency(val, mode) {
+      return mode === "INR"
+        ? `₹${Number(val).toLocaleString("en-IN")}`
+        : `${Number(val).toLocaleString("en-US")} USDT`;
+    }
+
+    function getActivePlan() {
+      return PROP_PLANS.find(p => p.id === activePlanId) || PROP_PLANS[1];
+    }
+
+    function changeCurrency(mode) {
+      activeCurrency = mode;
+      const isINR = mode === "INR";
+      document.getElementById("currBtnINR").className = isINR
+        ? "px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 cursor-pointer"
+        : "px-4 py-2 rounded-xl text-xs font-extrabold bg-stone-800 text-stone-200 border border-stone-700 cursor-pointer";
+      document.getElementById("currBtnCRYPTO").className = !isINR
+        ? "px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 cursor-pointer"
+        : "px-4 py-2 rounded-xl text-xs font-extrabold bg-stone-800 text-stone-200 border border-stone-700 cursor-pointer";
+      renderOfferPlans();
+    }
+
+    function choosePlan(id) {
+      activePlanId = id;
+      renderOfferPlans();
+    }
+
+    function renderOfferPlans() {
+      const container = document.getElementById("offerTiersGrid");
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfAmt = totalOffer / 2;
+
+      container.innerHTML = PROP_PLANS.map(item => {
+        const selected = item.id === activePlanId;
+        const inrHalf = item.inrOff / 2;
+        const usdtHalf = item.usdtOff / 2;
+
+        return `
+          <div onclick="choosePlan('${item.id}')" class="rounded-2xl p-4 bg-gradient-to-br ${item.gradient} border transition cursor-pointer flex flex-col justify-between gap-3 ${selected ? "ring-2 ring-white/80 scale-[1.01]" : "opacity-95 hover:opacity-100"}">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-base font-black text-white">${item.name}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/50">20% OFF</span>
+              </div>
+              <div class="text-[10px] font-extrabold text-emerald-300 mt-0.5">${item.badge}</div>
+              <p class="text-xs text-stone-200 mt-1.5 leading-relaxed">${item.desc}</p>
+
+              <div class="mt-3 rounded-xl bg-stone-950/85 border border-white/10 p-3 space-y-2">
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-amber-300">INR Rate</div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-xs line-through text-stone-400">₹${item.inrReg.toLocaleString("en-IN")}</span>
+                    <span class="text-lg font-black text-amber-300">₹${item.inrOff.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div class="text-[10px] text-stone-300">50% Now: ₹${inrHalf.toLocaleString("en-IN")} • After Delivery: ₹${inrHalf.toLocaleString("en-IN")}</div>
+                </div>
+
+                <div class="border-t border-stone-800 pt-2">
+                  <div class="text-[10px] font-bold uppercase text-emerald-300">Crypto Rate</div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-xs line-through text-stone-400">${item.usdtReg.toLocaleString("en-US")} USDT</span>
+                    <span class="text-lg font-black text-emerald-300">${item.usdtOff.toLocaleString("en-US")} USDT</span>
+                  </div>
+                  <div class="text-[10px] text-stone-300">50% Now: ${usdtHalf.toLocaleString("en-US")} USDT • After Delivery: ${usdtHalf.toLocaleString("en-US")} USDT</div>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-amber-200 mt-2">
+                3-Year Free Support on Delivered Features (New features/add-ons extra)
+              </div>
+            </div>
+
+            <button type="button" onclick="event.stopPropagation(); choosePlan('${item.id}'); orderSelectedOffer();" class="w-full py-2.5 rounded-xl text-xs font-black transition cursor-pointer ${selected ? "bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 shadow-lg" : "bg-stone-950/90 hover:bg-stone-900 text-white border border-white/15"}">
+              Order Now (${item.name})
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("selectedOfferSummary").innerText =
+        `${plan.name} Selected — ${formatCurrency(totalOffer, activeCurrency)} (20% OFF | 50% Now: ${formatCurrency(halfAmt, activeCurrency)} • 50% After Delivery: ${formatCurrency(halfAmt, activeCurrency)})`;
+    }
+
+    function openOfferInbox() {
+      renderOfferPlans();
+      document.getElementById("offerModal").classList.remove("hidden");
+    }
+
+    function closeOfferInbox() {
+      document.getElementById("offerModal").classList.add("hidden");
+    }
+
+    function openFallbackPay(msg) {
+      document.getElementById("fallbackPayMessage").innerText = msg;
+      document.getElementById("fallbackPayModal").classList.remove("hidden");
+    }
+
+    function closeFallbackPay() {
+      document.getElementById("fallbackPayModal").classList.add("hidden");
+    }
+
+    function getParentWa() {
+      try {
+        if (window.parent && window.parent.globalSettings && window.parent.globalSettings.wa) {
+          return String(window.parent.globalSettings.wa).replace(/[^0-9]/g, "") || FALLBACK_WA;
+        }
+      } catch (_) {}
+      return FALLBACK_WA;
+    }
+
+    function orderSelectedOffer() {
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfAmt = totalOffer / 2;
+      const wa = getParentWa();
+
+      const text =
+        `🚀 *NEW ORDER — ${COMPANY_NAME.toUpperCase()}*\n\n` +
+        `🏨 *System:* ${APP_TITLE} (${activeHotelBrand})\n` +
+        `📦 *Plan:* ${plan.name} (20% OFF)\n` +
+        `💱 *Currency:* ${activeCurrency === "INR" ? "INR (₹)" : "Crypto (USDT)"}\n` +
+        `💰 *Offer Price:* ${formatCurrency(totalOffer, activeCurrency)}\n` +
+        `💳 *Split:* 50% Now (${formatCurrency(halfAmt, activeCurrency)}) + 50% After Delivery (${formatCurrency(halfAmt, activeCurrency)})\n` +
+        `🛡️ *Support:* 3-Year Free Support on Delivered Features (New features/add-ons charged separately)`;
+
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            type: "ORDER_DEMO_PLAN",
+            company: COMPANY_NAME,
+            app: APP_TITLE,
+            plan: plan.name,
+            currency: activeCurrency,
+            amount: totalOffer
+          }, "*");
+        }
+      } catch (_) {}
+
+      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, "_blank");
+    }
+
+    function paySelectedOffer() {
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfNow = totalOffer / 2;
+      const label = `${APP_TITLE} — ${plan.name} (${formatCurrency(halfNow, activeCurrency)} 50% Advance of ${formatCurrency(totalOffer, activeCurrency)})`;
+      let handedOff = false;
+
+      try {
+        const frames = [window.parent, window.top].filter(Boolean);
+        for (const frame of frames) {
+          if (typeof frame.openPayModal === "function") {
+            frame.openPayModal(label, halfNow, activeCurrency);
+            handedOff = true;
+            break;
+          }
+          if (typeof frame.openPay === "function") {
+            frame.openPay(label, halfNow, activeCurrency);
+            handedOff = true;
+            break;
+          }
+          if (frame !== window) {
+            frame.postMessage({
+              type: "OPEN_PAY",
+              company: COMPANY_NAME,
+              app: APP_TITLE,
+              plan: plan.name,
+              label: label,
+              amount: halfNow,
+              totalAmount: totalOffer,
+              currency: activeCurrency
+            }, "*");
+          }
+        }
+      } catch (_) {}
+
+      if (!handedOff) {
+        openFallbackPay(
+          `Selected: ${APP_TITLE} (${plan.name} Plan) • 50% Advance Due Now: ${formatCurrency(halfNow, activeCurrency)} (Total Offer: ${formatCurrency(totalOffer, activeCurrency)}). Your parent portal has been signaled via postMessage if hosted inside ${COMPANY_NAME}; you can also confirm via WhatsApp.`
+        );
+      }
+    }
+
+    function updateBookingSetup() {
+      const dateVal = document.getElementById("upcomingDateInput").value || "2026-12-05";
+      const nights = Number(document.getElementById("bookingNightsSelect").value) || 2;
+      const addon = Number(document.getElementById("stayAddonSelect").value) || 0;
+      document.getElementById("bookingSetupBanner").innerText = `${dateVal} • ${nights} ${nights === 1 ? "Night" : "Nights"} • Add-On: $${addon}`;
+    }
+
+    function simulateAdvanceConfirm() {
+      addPropFeed(`${activeHotelBrand}: Housekeeping & 3D Keycard ready for upcoming check-in`, "READY ALERT", true);
+    }
+
+    function syncPropUI() {
+      const count = upcomingBookings.length;
+      const totalVal = upcomingBookings.reduce((acc, b) => acc + b.amount, 0);
+      document.getElementById("headerBookingCount").innerText = count;
+      document.getElementById("kpiBookingCount").innerText = `${count} ${count === 1 ? "Booking" : "Bookings"}`;
+      document.getElementById("kpiBookingValue").innerText = `$${totalVal.toLocaleString("en-US", { minimumFractionDigits: 2 })} confirmed`;
+      document.getElementById("upcomingTabTotal").innerText = `$${totalVal.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      document.getElementById("kpiPropWallet").innerText = `$${propWallet.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      document.getElementById("walletTabBal").innerText = `$${propWallet.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      renderUpcomingBookings();
+    }
+
+    function filterPropItems(grp) {
+      activeFilter = grp;
+      ["ALL", "Rooms", "Facilities"].forEach(g => {
+        const el = document.getElementById("pFilter" + g);
+        if (!el) return;
+        el.className = (g === grp)
+          ? "px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 cursor-pointer"
+          : "px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-stone-950 text-stone-300 border border-stone-700 hover:border-amber-400 cursor-pointer";
+      });
+      renderPropertyCatalog();
+    }
+
+    function renderPropertyCatalog() {
+      const grid = document.getElementById("propertyCatalogGrid");
+      const list = activeFilter === "ALL"
+        ? PROPERTY_ITEMS
+        : PROPERTY_ITEMS.filter(item => item.group === activeFilter);
+
+      grid.innerHTML = list.map(item => `
+        <div class="perspective-wrap">
+          <div class="prop-3d-card rounded-2xl bg-stone-900/95 border border-stone-800 hover:border-amber-400/65 overflow-hidden flex flex-col justify-between shadow-xl h-full">
+            <div class="glare-3d"></div>
+            <div>
+              <div class="relative bg-stone-950 border-b border-stone-800/80 overflow-hidden">
+                <img src="${item.img}" alt="${item.name}" class="layer-3d-img w-full h-56 sm:h-60 object-cover block" />
+                <span class="layer-3d-badge absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black bg-stone-950/85 text-amber-300 border border-amber-400/45 shadow-lg">
+                  ${item.badge}
+                </span>
+                <span class="layer-3d-price absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-400 text-stone-950 shadow-lg">
+                  $${item.rate.toFixed(0)}
+                </span>
+              </div>
+
+              <div class="p-4">
+                <h3 class="text-sm sm:text-base font-black text-white leading-snug">${item.name}</h3>
+                <p class="text-xs text-stone-300 mt-1.5 leading-relaxed">${item.desc}</p>
+              </div>
+            </div>
+
+            <div class="px-4 pb-4 grid grid-cols-2 gap-2">
+              <button type="button" onclick="open3DInspector('${item.id}')" class="py-2.5 rounded-xl text-xs font-extrabold bg-stone-800 hover:bg-stone-700 text-amber-300 border border-amber-500/35 transition cursor-pointer">
+                <i class="fas fa-cube mr-1"></i> 3D View
+              </button>
+              <button type="button" onclick="bookPropertyItem('${item.id}')" class="py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 hover:opacity-95 transition cursor-pointer">
+                <i class="fas fa-calendar-check mr-1"></i> Book Now
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      attach3DTiltListeners();
+    }
+
+    function renderUpcomingBookings() {
+      const box = document.getElementById("upcomingBookingsList");
+      if (!upcomingBookings.length) {
+        box.innerHTML = `<div class="rounded-2xl bg-stone-950/80 border border-stone-800 p-5 text-center text-xs text-stone-400">No upcoming bookings yet. Pick a room, residence, or facility from the 3D Spaces tab.</div>`;
+        return;
+      }
+
+      box.innerHTML = upcomingBookings.map(b => {
+        const item = PROPERTY_ITEMS.find(p => p.id === b.itemId) || PROPERTY_ITEMS[0];
+        return `
+          <div class="rounded-2xl bg-stone-950/90 border border-stone-800 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3.5">
+              <img src="${item.img}" alt="${item.name}" class="w-24 h-16 rounded-xl object-cover shrink-0 border border-stone-800" />
+              <div>
+                <div class="text-xs sm:text-sm font-black text-white">${item.name} <span class="text-[10px] text-amber-300 font-extrabold">(${b.id} • Key #QR-${b.id.split("-")[1]} • ${b.date})</span></div>
+                <div class="text-[11px] text-emerald-300 font-bold">Guest: ${b.guest} • ${b.nights} Nights • Add-On: $${b.addon} • Total: $${b.amount.toFixed(2)}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <button type="button" onclick="extendBookingNight('${b.id}')" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 font-extrabold text-[11px] cursor-pointer">
+                +1 Night
+              </button>
+              <button type="button" onclick="cancelUpcomingBooking('${b.id}')" class="px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-500/35 font-extrabold text-[11px] cursor-pointer">
+                Cancel
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function addPropFeed(msg, tag, gold = true) {
+      const box = document.getElementById("propActivityFeed");
+      const row = document.createElement("div");
+      row.className = `rounded-xl bg-stone-950/85 border ${gold ? "border-amber-500/35" : "border-emerald-500/35"} px-3 py-2.5 flex items-center justify-between gap-2`;
+      row.innerHTML = `<span class="text-stone-200">${msg}</span><span class="font-extrabold ${gold ? "text-amber-400" : "text-emerald-400"} shrink-0">${tag}</span>`;
+      box.prepend(row);
+    }
+
+    function addPropLedger(tag, detail, amtStr, isPos = true) {
+      const box = document.getElementById("propWalletLedger");
+      const row = document.createElement("div");
+      row.className = `rounded-xl bg-stone-950/85 border ${isPos ? "border-emerald-500/35" : "border-amber-500/35"} px-3.5 py-2.5 flex items-center justify-between gap-2`;
+      row.innerHTML = `
+        <span class="text-stone-200"><strong class="${isPos ? "text-emerald-300" : "text-amber-300"}">[${tag}]</strong> ${detail}</span>
+        <span class="font-extrabold ${isPos ? "text-emerald-400" : "text-amber-400"} shrink-0">${amtStr}</span>
+      `;
+      box.prepend(row);
+    }
+
+    function bookPropertyItem(itemId) {
+      const item = PROPERTY_ITEMS.find(p => p.id === itemId);
+      if (!item) return;
+      const dateVal = document.getElementById("upcomingDateInput").value || "2026-12-05";
+      const nights = Number(document.getElementById("bookingNightsSelect").value) || 2;
+      const addon = Number(document.getElementById("stayAddonSelect").value) || 0;
+      const guestName = (document.getElementById("guestFullName").value || "Guest").trim();
+      const baseCost = item.group === "Rooms" ? item.rate * nights : item.rate;
+      const totalCost = baseCost + addon;
+
+      if (propWallet < totalCost) {
+        alert("Insufficient property wallet balance. Deposit funds in the Wallet tab first.");
+        return;
+      }
+
+      propWallet -= totalCost;
+      const code = "BK-" + Math.floor(100 + Math.random() * 900);
+      upcomingBookings.unshift({
+        id: code,
+        itemId: item.id,
+        guest: guestName,
+        date: dateVal,
+        nights: item.group === "Rooms" ? nights : 1,
+        addon,
+        amount: totalCost
+      });
+
+      syncPropUI();
+      document.getElementById("propToast").innerText = `Booked ${item.name} (${dateVal}) • Total $${totalCost.toFixed(0)}!`;
+      addPropFeed(`Booked ${item.name} • Date ${dateVal} for ${guestName} (${code}, Add-On $${addon})`, "BOOKED", true);
+      addPropLedger("BOOKING", `${item.name} (${dateVal})`, `-$${totalCost.toFixed(2)}`, false);
+    }
+
+    function extendBookingNight(bookingId) {
+      const b = upcomingBookings.find(item => item.id === bookingId);
+      const item = b ? PROPERTY_ITEMS.find(p => p.id === b.itemId) : null;
+      if (!b || !item) return;
+      if (propWallet < item.rate) {
+        alert("Insufficient wallet balance to add another night.");
+        return;
+      }
+      propWallet -= item.rate;
+      b.nights += 1;
+      b.amount += item.rate;
+      syncPropUI();
+      addPropFeed(`Extended ${b.id} (${item.name}) to ${b.nights} Nights (+$${item.rate.toFixed(0)})`, "EXTENDED", false);
+      addPropLedger("EXTEND", `${b.id} +1 Night`, `-$${item.rate.toFixed(2)}`, false);
+    }
+
+    function cancelUpcomingBooking(bookingId) {
+      const idx = upcomingBookings.findIndex(item => item.id === bookingId);
+      if (idx === -1) return;
+      const [removed] = upcomingBookings.splice(idx, 1);
+      propWallet += removed.amount;
+      syncPropUI();
+      addPropFeed(`Cancelled ${removed.id} • Refunded $${removed.amount.toFixed(2)} to wallet`, "REFUNDED", false);
+      addPropLedger("REFUND", `Cancelled ${removed.id}`, `+$${removed.amount.toFixed(2)}`, true);
+    }
+
+    function doPropDeposit() {
+      const amt = Number(document.getElementById("propDepAmt").value);
+      const chan = document.getElementById("propDepChan").value;
+      if (!amt || amt <= 0) {
+        alert("Enter a valid deposit amount.");
+        return;
+      }
+      propWallet += amt;
+      document.getElementById("propDepAmt").value = "";
+      syncPropUI();
+      addPropLedger("DEPOSIT", `Added via ${chan}`, `+$${amt.toFixed(2)}`, true);
+      addPropFeed(`Deposited +$${amt.toFixed(2)} (${chan})`, "DEPOSIT", false);
+    }
+
+    function doPropWithdraw() {
+      const amt = Number(document.getElementById("propWdAmt").value);
+      const chan = document.getElementById("propWdChan").value;
+      if (!amt || amt <= 0 || amt > propWallet) {
+        alert("Enter a valid withdrawal amount within wallet balance.");
+        return;
+      }
+      propWallet -= amt;
+      document.getElementById("propWdAmt").value = "";
+      syncPropUI();
+      addPropLedger("WITHDRAW", `Sent via ${chan}`, `-$${amt.toFixed(2)}`, false);
+      addPropFeed(`Withdrew -$${amt.toFixed(2)} (${chan})`, "WITHDRAW", true);
+    }
+
+    function scrollToPropAbout() {
+      switchTab("tabProperty");
+      setTimeout(() => {
+        document.getElementById("propDescBox")?.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+    }
+
+    function switchTab(id) {
+      ["tabProperty", "tabUpcoming", "tabWallet"].forEach(tab => {
+        document.getElementById(tab)?.classList.add("hidden");
+        const navBtn = document.getElementById("nav_" + tab);
+        if (navBtn) {
+          navBtn.className = "py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-stone-900 text-stone-300 hover:text-white cursor-pointer";
+        }
+      });
+      document.getElementById(id)?.classList.remove("hidden");
+      const activeNav = document.getElementById("nav_" + id);
+      if (activeNav) {
+        activeNav.className = "py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 cursor-pointer";
+      }
+    }
+
+    renderPropertyCatalog();
+    syncPropUI();
+    renderOfferPlans();
+  </script>
+</body>
+</html>
